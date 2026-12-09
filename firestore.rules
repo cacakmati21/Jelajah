@@ -1,0 +1,171 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared Validation & Auth Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'cacakmati21@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidCustomPlace(data) {
+      return data.keys().hasAll([
+        'name',
+        'category',
+        'subCategory',
+        'kecamatanId',
+        'kecamatanName',
+        'address',
+        'lat',
+        'lng',
+        'businessStatus',
+        'createdByUid',
+        'createdByName',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'name',
+        'category',
+        'subCategory',
+        'kecamatanId',
+        'kecamatanName',
+        'villageLabel',
+        'address',
+        'lat',
+        'lng',
+        'editorialSummary',
+        'openingHoursSummary',
+        'nationalPhoneNumber',
+        'websiteUri',
+        'photoUrl',
+        'facilityHighlights',
+        'businessStatus',
+        'createdByUid',
+        'createdByName',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.name is string && data.name.size() >= 2 && data.name.size() <= 140 &&
+      data.category in ['wisata', 'olahraga'] &&
+      data.subCategory is string && data.subCategory.size() >= 2 && data.subCategory.size() <= 80 &&
+      data.kecamatanId is string && data.kecamatanId.size() >= 2 && data.kecamatanId.size() <= 60 &&
+      data.kecamatanId.matches('^[a-z0-9-]+$') &&
+      data.kecamatanName is string && data.kecamatanName.size() >= 2 && data.kecamatanName.size() <= 80 &&
+      (!('villageLabel' in data) || (data.villageLabel is string && data.villageLabel.size() <= 100)) &&
+      data.address is string && data.address.size() >= 3 && data.address.size() <= 240 &&
+      data.lat is number && data.lat >= -90 && data.lat <= 90 &&
+      data.lng is number && data.lng >= -180 && data.lng <= 180 &&
+      (!('editorialSummary' in data) || (data.editorialSummary is string && data.editorialSummary.size() <= 800)) &&
+      (!('openingHoursSummary' in data) || (data.openingHoursSummary is string && data.openingHoursSummary.size() <= 300)) &&
+      (!('nationalPhoneNumber' in data) || (data.nationalPhoneNumber is string && data.nationalPhoneNumber.size() <= 30)) &&
+      (!('websiteUri' in data) || (data.websiteUri is string && data.websiteUri.size() <= 400 && (data.websiteUri == '' || data.websiteUri.matches('^https?://.*')))) &&
+      (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 800 && (data.photoUrl == '' || data.photoUrl.matches('^(/api/media/|/src/assets/images/|https?://).*')))) &&
+      (!('facilityHighlights' in data) || (
+        data.facilityHighlights is list &&
+        data.facilityHighlights.size() <= 8 &&
+        (data.facilityHighlights.size() == 0 || (data.facilityHighlights[0] is string && data.facilityHighlights[0].size() <= 60))
+      )) &&
+      data.businessStatus in ['OPERATIONAL', 'CLOSED_TEMPORARILY', 'CLOSED_PERMANENTLY'] &&
+      data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+      data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 100 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'addedByUid', 'createdAt']) &&
+      data.keys().hasOnly(['email', 'displayName', 'role', 'addedByUid', 'createdAt']) &&
+      data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+      data.role == 'admin' &&
+      data.addedByUid is string && data.addedByUid.size() >= 1 && data.addedByUid.size() <= 128 &&
+      data.createdAt is timestamp;
+    }
+
+    // Connection check document (startup verification)
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Public directory of admin-managed tourist destinations & sports facilities
+    match /custom_places/{placeId} {
+      allow get: if isValidId(placeId);
+      allow list: if resource.data.category in ['wisata', 'olahraga'];
+
+      allow create: if isValidId(placeId) &&
+        isAdmin() &&
+        isValidCustomPlace(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(placeId) &&
+        isAdmin() &&
+        isValidCustomPlace(incoming()) &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'category',
+          'subCategory',
+          'kecamatanId',
+          'kecamatanName',
+          'villageLabel',
+          'address',
+          'lat',
+          'lng',
+          'editorialSummary',
+          'openingHoursSummary',
+          'nationalPhoneNumber',
+          'websiteUri',
+          'photoUrl',
+          'facilityHighlights',
+          'businessStatus',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(placeId) && isAdmin();
+    }
+
+    // Admin registry (PII protected: read/write only by self or existing verified admin)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isAdmin() || (isVerifiedUser() && request.auth.uid == adminId));
+      allow list: if isAdmin() && resource.data.role == 'admin';
+      allow create: if isValidId(adminId) &&
+        isAdmin() &&
+        isValidAdminUser(incoming()) &&
+        incoming().addedByUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(adminId) && isAdmin() && adminId != request.auth.uid;
+    }
+  }
+}

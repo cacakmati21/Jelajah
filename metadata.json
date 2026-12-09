@@ -1,0 +1,6 @@
+{
+  "name": "JelajahNusa",
+  "description": "Peta destinasi wisata dengan navigasi real-time, ulasan pengguna, pencarian sarana olahraga publik, dukungan mode offline untuk lokasi terpencil, serta berita kegiatan berkala.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

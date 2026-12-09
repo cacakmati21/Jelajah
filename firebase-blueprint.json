@@ -1,0 +1,177 @@
+{
+  "entities": {
+    "CustomPlace": {
+      "title": "CustomPlace",
+      "description": "Tourist destination or public sports facility added and maintained by an administrator for Kabupaten Hulu Sungai Utara.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140,
+          "description": "Display name of the tourist destination or sports facility."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["wisata", "olahraga"],
+          "description": "Primary directory category: wisata (tourism) or olahraga (sports facility)."
+        },
+        "subCategory": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Sub-category label matching the map filter options."
+        },
+        "kecamatanId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "pattern": "^[a-z0-9-]+$",
+          "description": "Kecamatan identifier from HSU_HUBS."
+        },
+        "kecamatanName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Human-readable Kecamatan name in Kabupaten Hulu Sungai Utara."
+        },
+        "villageLabel": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Optional Desa or Kelurahan label within the Kecamatan."
+        },
+        "address": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 240,
+          "description": "Full street or village address."
+        },
+        "lat": {
+          "type": "number",
+          "description": "Latitude coordinate (-90 to 90)."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Longitude coordinate (-180 to 180)."
+        },
+        "editorialSummary": {
+          "type": "string",
+          "maxLength": 800,
+          "description": "Optional descriptive summary of the destination or sports facility."
+        },
+        "openingHoursSummary": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional operating schedule summary."
+        },
+        "nationalPhoneNumber": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Optional manager contact phone number."
+        },
+        "websiteUri": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Optional official website or social media URL."
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 800,
+          "description": "Optional uploaded media path or safe HTTPS image URL."
+        },
+        "facilityHighlights": {
+          "type": "array",
+          "description": "Optional bounded list of up to 8 available facilities."
+        },
+        "businessStatus": {
+          "type": "string",
+          "enum": ["OPERATIONAL", "CLOSED_TEMPORARILY", "CLOSED_PERMANENTLY"],
+          "description": "Current operational status."
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the administrator who created the record."
+        },
+        "createdByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name or email of the creating administrator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "name",
+        "category",
+        "subCategory",
+        "kecamatanId",
+        "kecamatanName",
+        "address",
+        "lat",
+        "lng",
+        "businessStatus",
+        "createdByUid",
+        "createdByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Registered administrator record for role-based write access.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120,
+          "description": "Verified administrator email address."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Administrator display name."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Assigned role."
+        },
+        "addedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID of the administrator who granted this role."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["email", "displayName", "role", "addedByUid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/custom_places/{placeId}": {
+      "schema": { "$ref": "#/entities/CustomPlace" },
+      "description": "Public directory of admin-managed tourist destinations and sports facilities across Kabupaten Hulu Sungai Utara."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Restricted list of authorized administrator accounts."
+    }
+  }
+}
